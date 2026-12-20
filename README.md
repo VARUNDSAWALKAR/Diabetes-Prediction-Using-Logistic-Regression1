@@ -131,4 +131,22 @@ See `VIVA_QA_AND_COLAB_GUIDE.md` for step-by-step Google Colab instructions (the
 
 ---
 
+## 8. Vercel Deployment Instructions
 
+Because Logistic Regression inference is a closed-form linear combination followed by the sigmoid function ($\sigma(z) = 1 / (1 + e^{-z})$), the `web/` directory exports the exact fitted `SimpleImputer` medians, `StandardScaler` means/scales, and `LogisticRegression` coefficients/intercept (`max parity error = 0.000000` vs. scikit-learn across all 154 test samples). This allows **instant, zero-cold-start static deployment on Vercel** without Python serverless bundle-size limits:
+
+1. Push this repository to GitHub.
+2. Go to [vercel.com/new](https://vercel.com/new) and import your GitHub repository.
+3. Under **Configure Project**, set **Root Directory** to `web` and **Framework Preset** to `Other`.
+4. Click **Deploy** (or run `cd web && npx vercel --prod` from your terminal).
+
+*(Note: Deployment is ready to run on your Vercel account and has been verified locally; it has not been published to a live Vercel URL automatically.)*
+
+---
+
+## 9. Limitations
+
+- **Small Sample Size:** Only 768 records (154 in the test split), limiting statistical power.
+- **Historical & Population-Specific:** Collected in 1988 exclusively from female patients aged 21+ of Pima Indian heritage; results do not generalize across sexes, ages, or other populations.
+- **Heavy Missingness in Two Features:** `Insulin` (48.7%) and `SkinThickness` (29.6%) required extensive median imputation.
+- **Not for Clinical Use:** Predictions reflect statistical associations in a limited 8-feature dataset, not causal mechanisms or clinical diagnoses.

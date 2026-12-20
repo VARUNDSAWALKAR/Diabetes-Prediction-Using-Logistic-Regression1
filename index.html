@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diabetes Prediction — Balanced Logistic Regression</title>
+  <style>
+    :root {
+      --primary: #0f4c5c;
+      --primary-dark: #09323d;
+      --accent: #e36414;
+      --secondary: #2a9d8f;
+      --danger: #dc2626;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #ffffff;
+      padding: 2.2rem 1.5rem 2.6rem;
+      border-bottom: 4px solid var(--accent);
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      margin-bottom: 0.75rem;
+    }
+    header h1 { font-size: clamp(1.55rem, 3vw, 2.2rem); font-weight: 800; margin-bottom: 0.5rem; }
+    header p { max-width: 780px; color: #e2e8f0; font-size: 0.98rem; }
+    .disclaimer-bar {
+      background: #fff7ed;
+      border-bottom: 1px solid #fed7aa;
+      color: #9a3412;
+      padding: 0.75rem 0;
+      font-size: 0.88rem;
+    }
+    .disclaimer-bar strong { color: #7c2d12; }
+    main { padding: 2rem 0 3rem; }
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .grid-main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      color: var(--primary);
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .subtitle { font-size: 0.86rem; color: var(--muted); margin-bottom: 1.1rem; }
+    .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.1rem; }
+    .preset-btn {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e2e8f0; border-color: var(--primary); color: var(--primary); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.95rem;
+    }
+    @media (max-width: 540px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 0.25rem;
+    }
+    .field small { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 0.2rem; }
+    .field input {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+    .field input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 76, 92, 0.12); }
+    .actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; }
+    .btn-primary {
+      flex: 1;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 0.75rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--muted);
+      border: 1px solid #cbd5e1;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .result-box {
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.1rem;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .result-box.diabetic { background: #fef2f2; border-color: #fecaca; }
+    .result-box.nondiabetic { background: #f0fdf4; border-color: #bbf7d0; }
+    .outcome-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .outcome-value { font-size: 1.65rem; font-weight: 800; margin: 0.2rem 0 0.5rem; }
+    .diabetic .outcome-value { color: #b91c1c; }
+    .nondiabetic .outcome-value { color: #15803d; }
+    .prob-bar-track {
+      width: 100%;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.5rem 0 0.4rem;
+    }
+    .prob-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background 0.25s ease;
+    }
+    .prob-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .impute-note {
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      color: #9a3412;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 6px;
+      padding: 0.5rem 0.65rem;
+      display: none;
+    }
+    .contrib-list { margin-top: 0.75rem; }
+    .contrib-row {
+      display: grid;
+      grid-template-columns: 135px 1fr 56px;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      margin-bottom: 0.42rem;
+    }
+    .contrib-track {
+      height: 8px;
+      background: #f1f5f9;
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+    .contrib-bar { height: 100%; border-radius: 4px; }
+    .metrics-section { margin-top: 1.75rem; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.9rem;
+      margin: 1rem 0 1.25rem;
+    }
+    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+      text-align: center;
+    }
+    .kpi-val { font-size: 1.4rem; font-weight: 800; color: var(--primary); }
+    .kpi-lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-top: 0.15rem; }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+      margin-top: 1.25rem;
+    }
+    @media (max-width: 780px) { .info-grid { grid-template-columns: 1fr; } }
+    .info-list { list-style: none; font-size: 0.88rem; color: #334155; }
+    .info-list li { padding: 0.35rem 0; border-bottom: 1px solid #f1f5f9; }
+    .info-list li strong { color: var(--text); }
+    footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 1.5rem 1rem 2.5rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="badge">AI MINOR PROJECT 3 &bull; BALANCED LOGISTIC REGRESSION</div>
+      <h1>Diabetes Risk Prediction Interface</h1>
+      <p>
+        Interactive academic demonstration of a leakage-free scikit-learn pipeline
+        (Median Imputation + StandardScaler + Balanced Logistic Regression) trained on the
+        Pima Indians Diabetes Database (Kaggle, n = 768).
+      </p>
+    </div>
+  </header>
+
+  <div class="disclaimer-bar">
+    <div class="container">
+      <strong>Educational Disclaimer:</strong> This tool is built strictly for academic machine learning evaluation
+      using a historical dataset (1988, adult female Pima Indian cohort). It is <strong>not</strong> a medical device
+      and must never be used for clinical diagnosis or treatment decisions.
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="grid-main">
+      <!-- Left: Input Form -->
+      <section class="card">
+        <h2>Patient Health Attributes</h2>
+        <p class="subtitle">
+          Enter values for all 8 numerical predictors. Entering <code>0</code> in Glucose, BloodPressure,
+          SkinThickness, Insulin, or BMI automatically triggers training-set median imputation (matching the sklearn pipeline).
+        </p>
+
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="applyPreset('low')">Sample: Low Risk</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('borderline')">Sample: Borderline</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('high')">Sample: High Risk</button>
+        </div>
+
+        <form id="predictForm" onsubmit="event.preventDefault(); runPrediction();">
+          <div class="form-grid">
+            <div class="field">
+              <label for="Pregnancies">Pregnancies</label>
+              <input id="Pregnancies" type="number" min="0" max="20" step="1" value="2" required />
+              <small>Count (0 is valid; dataset range 0–17)</small>
+            </div>
+            <div class="field">
+              <label for="Glucose">Glucose (mg/dL)</label>
+              <input id="Glucose" type="number" min="0" max="300" step="1" value="148" required />
+              <small>2-hr OGTT plasma glucose (valid range 44–199)</small>
+            </div>
+            <div class="field">
+              <label for="BloodPressure">Blood Pressure (mm Hg)</label>
+              <input id="BloodPressure" type="number" min="0" max="200" step="1" value="72" required />
+              <small>Diastolic BP (valid range 24–122)</small>
+            </div>
+            <div class="field">
+              <label for="SkinThickness">Skin Thickness (mm)</label>
+              <input id="SkinThickness" type="number" min="0" max="120" step="1" value="35" required />
+              <small>Triceps skinfold thickness (0 = impute median 29)</small>
+            </div>
+            <div class="field">
+              <label for="Insulin">Insulin (mu U/ml)</label>
+              <input id="Insulin" type="number" min="0" max="900" step="1" value="125" required />
+              <small>2-hr serum insulin (0 = impute median 125)</small>
+            </div>
+            <div class="field">
+              <label for="BMI">BMI (kg/m&sup2;)</label>
+              <input id="BMI" type="number" min="0" max="80" step="0.1" value="33.6" required />
+              <small>Body Mass Index (valid range 18.2–67.1)</small>
+            </div>
+            <div class="field">
+              <label for="DiabetesPedigreeFunction">Diabetes Pedigree Function</label>
+              <input id="DiabetesPedigreeFunction" type="number" min="0.05" max="3.0" step="0.001" value="0.627" required />
+              <small>Hereditary risk score (dataset range 0.078–2.42)</small>
+            </div>
+            <div class="field">
+              <label for="Age">Age (Years)</label>
+              <input id="Age" type="number" min="21" max="100" step="1" value="50" required />
+              <small>Patient age in years (cohort &ge; 21)</small>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Predict Diabetes Outcome</button>
+            <button type="button" class="btn-secondary" onclick="applyPreset('low')">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right: Prediction Result -->
+      <section class="card">
+        <h2>Model Prediction Output</h2>
+        <p class="subtitle">Exact deterministic inference matching the fitted scikit-learn Logistic Regression pipeline.</p>
+
+        <div id="resultBox" class="result-box">
+          <div class="outcome-label">Predicted Classification (Threshold = 0.50)</div>
+          <div id="outcomeValue" class="outcome-value">—</div>
+          <div class="prob-bar-track">
+            <div id="probFill" class="prob-bar-fill"></div>
+          </div>
+          <div class="prob-meta">
+            <span>Estimated Probability: <strong id="probText">—</strong></span>
+            <span>Log-Odds (z): <strong id="logOddsText">—</strong></span>
+          </div>
+          <div id="imputeNote" class="impute-note"></div>
+        </div>
+
+        <h3 style="font-size:0.95rem; color:var(--primary); margin-bottom:0.3rem;">Feature Log-Odds Contributions</h3>
+        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:0.65rem;">
+          Orange pushes predicted probability upward; blue pushes it downward (statistical association, not medical causation).
+        </p>
+        <div id="contribList" class="contrib-list"></div>
+      </section>
+    </div>
+
+    <!-- Bottom: Model Performance & Dataset Overview -->
+    <section class="card metrics-section">
+      <h2>Verified Model Performance (Held-Out Test Set, n = 154)</h2>
+      <p class="subtitle">
+        Evaluated on a stratified 20% test split (100 Non-Diabetic, 54 Diabetic) with zero data leakage.
+      </p>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-val">73.4%</div><div class="kpi-lbl">Accuracy (0.7338)</div></div>
+        <div class="kpi"><div class="kpi-val">60.3%</div><div class="kpi-lbl">Precision (0.6032)</div></div>
+        <div class="kpi"><div class="kpi-val">70.4%</div><div class="kpi-lbl">Recall (0.7037)</div></div>
+        <div class="kpi"><div class="kpi-val">65.0%</div><div class="kpi-lbl">F1-Score (0.6496)</div></div>
+        <div class="kpi"><div class="kpi-val">0.813</div><div class="kpi-lbl">ROC-AUC (0.8126)</div></div>
+      </div>
+
+      <div class="info-grid">
+        <div>
+          <h3 style="font-size:0.98rem; color:var(--primary); margin-bottom:0.5rem;">Model Architecture</h3>
+          <ul class="info-list">
+            <li><strong>Algorithm:</strong> Logistic Regression (<code>solver='lbfgs'</code>, <code>max_iter=1000</code>)</li>
+            <li><strong>Class Balancing:</strong> <code>class_weight='balanced'</code> to prioritize Recall (minimizing false negatives)</li>
+            <li><strong>Preprocessing:</strong> Invalid zeros &rarr; NaN, Median Imputation, StandardScaler (fit on 80% train only)</li>
+            <li><strong>Confusion Matrix:</strong> TN = 75, FP = 25, FN = 16, TP = 38 (38/54 diabetic cases detected)</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:0.98rem; color:var(--primary); margin-bottom:0.5rem;">Dataset Summary</h3>
+          <ul class="info-list">
+            <li><strong>Source:</strong> Pima Indians Diabetes Database (UCI / NIDDK via Kaggle)</li>
+            <li><strong>Dimensions:</strong> 768 patient records &times; 9 columns (8 predictors + 1 binary Outcome)</li>
+            <li><strong>Class Split:</strong> 500 Non-Diabetic (65.1%) &bull; 268 Diabetic (34.9%)</li>
+            <li><strong>Strongest Model Weights:</strong> Glucose (+1.183), BMI (+0.710), Pregnancies (+0.373)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    AI Minor Project 3 &bull; Varun D Sawalkar &bull; Unlox Academy &bull; For Educational Demonstration Only
+  </footer>
+
+  <script>
+    // Exact fitted parameters exported from scikit-learn Pipeline (verified 0.000000 parity error)
+    const MODEL = {
+      features: ["Pregnancies", "Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI", "DiabetesPedigreeFunction", "Age"],
+      invalidZeroCols: new Set(["Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI"]),
+      medians: [3.0, 117.0, 72.0, 29.0, 125.0, 32.4, 0.3825, 29.0],
+      means: [3.8192182410423454, 121.67100977198697, 72.1400651465798, 29.042345276872964, 137.70521172638436, 32.448208469055376, 0.477428338762215, 33.36644951140065],
+      scales: [3.3114475511099297, 29.979350691032404, 12.265119063321772, 8.88461139543554, 78.7005995857728, 6.818562027366066, 0.3300314006822219, 11.82379817097028],
+      coefficients: [0.3729018414554298, 1.1834828397848394, -0.014612141418193935, 0.013980477552647612, -0.0446089081451096, 0.7095915022633074, 0.28773413587777034, 0.18643427247353906],
+      intercept: -0.2570454215201055,
+      threshold: 0.5
+    };
+
+    const PRESETS = {
+      low:        { Pregnancies: 1, Glucose: 89,  BloodPressure: 66, SkinThickness: 23, Insulin: 94,  BMI: 24.5, DiabetesPedigreeFunction: 0.167, Age: 24 },
+      borderline: { Pregnancies: 3, Glucose: 126, BloodPressure: 74, SkinThickness: 28, Insulin: 120, BMI: 31.2, DiabetesPedigreeFunction: 0.420, Age: 34 },
+      high:       { Pregnancies: 6, Glucose: 168, BloodPressure: 82, SkinThickness: 35, Insulin: 190, BMI: 38.4, DiabetesPedigreeFunction: 0.720, Age: 51 }
+    };
+
+    function applyPreset(name) {
+      const p = PRESETS[name];
+      if (!p) return;
+      for (const [k, v] of Object.entries(p)) {
+        document.getElementById(k).value = v;
+      }
+      runPrediction();
+    }
+
+    function runPrediction() {
+      let z = MODEL.intercept;
+      const imputed = [];
+      const contribs = [];
+
+      for (let i = 0; i < MODEL.features.length; i++) {
+        const feat = MODEL.features[i];
+        let val = parseFloat(document.getElementById(feat).value);
+        if (Number.isNaN(val)) val = MODEL.medians[i];
+        if (MODEL.invalidZeroCols.has(feat) && val === 0) {
+          val = MODEL.medians[i];
+          imputed.push(`${feat} → ${val}`);
+        }
+        const scaled = (val - MODEL.means[i]) / MODEL.scales[i];
+        const contrib = scaled * MODEL.coefficients[i];
+        z += contrib;
+        contribs.push({ feat, contrib });
+      }
+
+      const prob = 1.0 / (1.0 + Math.exp(-z));
+      const isDiabetic = prob >= MODEL.threshold;
+      const pct = (prob * 100).toFixed(1);
+
+      const box = document.getElementById("resultBox");
+      box.className = "result-box " + (isDiabetic ? "diabetic" : "nondiabetic");
+      document.getElementById("outcomeValue").textContent = isDiabetic ? "Diabetic (Class 1)" : "Non-Diabetic (Class 0)";
+      document.getElementById("probText").textContent = pct + "%";
+      document.getElementById("logOddsText").textContent = (z >= 0 ? "+" : "") + z.toFixed(3);
+
+      const fill = document.getElementById("probFill");
+      fill.style.width = Math.min(100, Math.max(2, prob * 100)) + "%";
+      fill.style.background = isDiabetic ? "#dc2626" : "#16a34a";
+
+      const impNote = document.getElementById("imputeNote");
+      if (imputed.length > 0) {
+        impNote.style.display = "block";
+        impNote.textContent = "Invalid zero(s) imputed with training median: " + imputed.join(", ");
+      } else {
+        impNote.style.display = "none";
+      }
+
+      // Render feature contribution bars sorted by absolute magnitude
+      contribs.sort((a, b) => Math.abs(b.contrib) - Math.abs(a.contrib));
+      const maxAbs = Math.max(1.0, ...contribs.map(c => Math.abs(c.contrib)));
+      const list = document.getElementById("contribList");
+      list.innerHTML = contribs.map(c => {
+        const w = Math.min(100, (Math.abs(c.contrib) / maxAbs) * 100).toFixed(1);
+        const color = c.contrib >= 0 ? "#e36414" : "#2563eb";
+        const sign = c.contrib >= 0 ? "+" : "";
+        return `
+          <div class="contrib-row">
+            <span>${c.feat}</span>
+            <div class="contrib-track"><div class="contrib-bar" style="width:${w}%;background:${color};"></div></div>
+            <span style="text-align:right;font-weight:700;color:${color};">${sign}${c.contrib.toFixed(2)}</span>
+          </div>`;
+      }).join("");
+    }
+
+    // Run initial prediction on load
+    runPrediction();
+  </script>
+</body>
+</html>
